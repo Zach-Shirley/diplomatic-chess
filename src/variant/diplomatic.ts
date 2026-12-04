@@ -41,6 +41,59 @@ function chebyshev(a: Square, b: Square) {
   return Math.max(Math.abs(a.row - b.row), Math.abs(a.col - b.col));
 }
 
+// True if a queen on `from` could move to `to` in one move: same line and nothing in between.
+function queenReaches(board: Board, from: Square, to: Square): boolean {
+  const dr = Math.sign(to.row - from.row);
+  const dc = Math.sign(to.col - from.col);
+  const straight = from.row === to.row || from.col === to.col;
+  const diagonal = Math.abs(to.row - from.row) === Math.abs(to.col - from.col);
+  if ((!straight && !diagonal) || (dr === 0 && dc === 0)) return false;
+  for (let row = from.row + dr, col = from.col + dc; row !== to.row || col !== to.col; row += dr, col += dc) {
+    if (board[row][col]) return false;
+  }
+  return true;
+}
+
+// The squares where `player`, if it were their turn, could complete the win with one move.
+// Pure geometry, no move generation, so the bot can call it at every leaf. Covers: a queen (or a
+// pawn promoting to one) arriving beside a diplomat already on the goal rank, and the diplomat
+// stepping onto the goal rank beside a queen already there.
+export function winningThreats(board: Board, player: Player): Square[] {
+  const diplomat = findKind(board, player, "king");
+  if (!diplomat) return [];
+  const goalRow = farRow(player);
+  const threats: Square[] = [];
+  const ownQueen = (square: Square) => {
+    const piece = board[square.row][square.col];
+    return piece?.player === player && piece.kind === "queen";
+  };
+  if (diplomat.row === goalRow) {
+    const queens = findPieces(board, (piece) => piece.player === player && piece.kind === "queen");
+    const pawnRow = goalRow === 0 ? 1 : 6;
+    for (const square of besideSquares(diplomat)) {
+      const occupant = board[square.row][square.col];
+      // The square must be empty or hold an enemy piece that can be captured (never a diplomat).
+      if (occupant && (occupant.player === player || occupant.kind === "king")) continue;
+      const byQueen = queens.some(({ square: from }) => queenReaches(board, from, square));
+      const byPawn = [-1, 0, 1].some((dc) => {
+        const col = square.col + dc;
+        if (col < 0 || col > 7) return false;
+        const pawn = board[pawnRow][col];
+        if (pawn?.player !== player || pawn.kind !== "pawn") return false;
+        return dc === 0 ? !occupant : Boolean(occupant);
+      });
+      if (byQueen || byPawn) threats.push(square);
+    }
+  } else if (Math.abs(diplomat.row - goalRow) === 1) {
+    for (let col = diplomat.col - 1; col <= diplomat.col + 1; col += 1) {
+      if (col < 0 || col > 7 || board[goalRow][col]) continue;
+      const step = { row: goalRow, col };
+      if (besideSquares(step).some(ownQueen)) threats.push(step);
+    }
+  }
+  return threats;
+}
+
 // How close `player` is to winning, in centipawns. Zero for a side that can no longer win.
 function progress(state: GameState, player: Player): number {
   const board = state.board;
@@ -62,6 +115,12 @@ function progress(state: GameState, player: Player): number {
     // A queen already on the goal rank next to an arrived diplomat cannot happen (that is a win),
     // but a queen sitting on the goal rank is a strong threat.
     if (queens.some(({ square }) => square.row === goalRow)) score += rowsLeft <= 1 ? 60 : 20;
+    // Close to home, a queen that can jump onto a useful goal-rank square next move is a real threat.
+    if (rowsLeft <= 2) {
+      const useful: Square[] = [];
+      for (let col = diplomat.col - 2; col <= diplomat.col + 2; col += 1) if (col >= 0 && col <= 7 && !board[goalRow][col]) useful.push({ row: goalRow, col });
+      if (queens.some(({ square }) => useful.some((goal) => queenReaches(board, square, goal)))) score += rowsLeft === 0 ? 0 : 45;
+    }
   } else {
     // Pawns are future queens: reward the most advanced one.
     const pawns = findPieces(board, (piece) => piece.player === player && piece.kind === "pawn");
@@ -98,7 +157,8 @@ export function createDiplomaticChess(options: DiplomaticOptions = {}) {
 
     royal: null,
     startFen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1",
-    pieceValues: { king: 0 },
+    // Queens are the win piece and pawns are future queens.
+    pieceValues: { king: 0, queen: 1000, pawn: 110 },
 
     pieceMoves(state, piece, from, std, opts) {
       const moves = std.pieceMoves(state, piece, from, opts);
@@ -130,7 +190,15 @@ export function createDiplomaticChess(options: DiplomaticOptions = {}) {
     },
 
     evaluate(state, me, std) {
-      return std.evaluate(state, me) + progress(state, me) - progress(state, opponentOf(me));
+      let score = std.evaluate(state, me) + progress(state, me) - progress(state, opponentOf(me));
+      // Win-in-one threats. The side to move with a threat simply wins; the other side's threats
+      // must be parried, and two at once usually cannot be.
+      const toMove = state.currentPlayer;
+      const sign = toMove === me ? 1 : -1;
+      if (winningThreats(state.board, toMove).length) return sign * 20_000 + score;
+      const against = winningThreats(state.board, opponentOf(toMove)).length;
+      if (against) score -= sign * (against >= 2 ? 900 : 120);
+      return score;
     }
   });
 }

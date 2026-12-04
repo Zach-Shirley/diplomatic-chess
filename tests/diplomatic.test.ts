@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { chooseBotMove } from "../src/bot";
 import { createEngine, type GameState } from "../src/engine";
-import { diplomaticChess, diplomaticChessStrict } from "../src/variant/diplomatic";
+import { diplomaticChess, diplomaticChessStrict, winningThreats } from "../src/variant/diplomatic";
 
 const engine = createEngine(diplomaticChess);
 const strictEngine = createEngine(diplomaticChessStrict);
@@ -186,6 +186,52 @@ describe("notation", () => {
   });
 });
 
+describe("win-in-one threats (used by the bot and the warnings)", () => {
+  const threats = (fen: string, player: "white" | "black") => winningThreats(engine.fromFen(fen).board, player).map((sq) => `${"abcdefgh"[sq.col]}${8 - sq.row}`).sort();
+
+  it("finds a queen that can slide beside an arrived diplomat, on either side", () => {
+    expect(threats("1K4k1/8/8/8/8/8/p1Q5/8 w - - 0 1", "white")).toEqual(["c8"]);
+    expect(threats("1K4k1/8/8/8/8/8/Q1Q5/8 w - - 0 1", "white")).toEqual(["a8", "c8"]);
+  });
+
+  it("ignores a queen whose path is blocked, including by a diplomat", () => {
+    expect(threats("1K4k1/8/8/2p5/8/8/2Q5/7p w - - 0 1", "white")).toEqual([]);
+  });
+
+  it("counts a capture onto the goal square, but never onto a diplomat", () => {
+    expect(threats("1Kr3k1/8/8/8/8/8/2Q5/7p w - - 0 1", "white")).toEqual(["c8"]);
+    expect(threats("kK6/8/8/8/8/8/Q7/7p w - - 0 1", "white")).toEqual([]);
+  });
+
+  it("counts a pawn promoting beside the diplomat, straight or by capture", () => {
+    expect(threats("1K4k1/2P5/8/8/8/8/p7/8 w - - 0 1", "white")).toEqual(["c8"]);
+    expect(threats("1Kr3k1/3P4/8/8/8/8/p7/8 w - - 0 1", "white")).toEqual(["c8"]);
+  });
+
+  it("finds the diplomat stepping onto the goal rank beside a queen", () => {
+    expect(threats("Q5k1/1K6/8/8/8/8/p7/8 w - - 0 1", "white")).toEqual(["b8"]);
+  });
+
+  it("agrees with brute-force move generation in hundreds of game positions", () => {
+    let positives = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const random = seeded(seed);
+      const strong = seed % 2 ? "white" : "black";
+      let state: GameState = engine.createInitialState();
+      while (state.status.phase === "playing" && state.ply < 200) {
+        const moves = engine.legalMoves(state);
+        const wins = moves.filter((move) => engine.apply(state, move.id).status.phase === "won").length;
+        const found = winningThreats(state.board, state.currentPlayer).length;
+        expect(found > 0).toBe(wins > 0);
+        if (found) positives += 1;
+        const id = state.currentPlayer === strong ? chooseBotMove(engine, state, "medium", { random, timeLimitMs: 20 })! : moves[Math.floor(random() * moves.length)].id;
+        state = engine.apply(state, id);
+      }
+    }
+    expect(positives).toBeGreaterThan(0);
+  }, 120000);
+});
+
 describe("bot", () => {
   it("takes an immediate win", () => {
     const state = engine.fromFen("Q5k1/1K6/8/8/8/8/p6p/8 w - - 0 1");
@@ -202,6 +248,42 @@ describe("bot", () => {
     const wins = engine.legalMoves(after).filter((move) => engine.apply(after, move.id).status.phase === "won");
     expect(wins).toHaveLength(0);
   });
+
+  it("Medium never loses to a greedy rush for the back rank", () => {
+    // A human-style exploit: always push the diplomat and the queen straight at the goal.
+    const rushScore = (state: GameState, player: "white" | "black") => {
+      if (state.status.phase === "won") return state.status.winner === player ? 1e6 : -1e6;
+      const goal = player === "white" ? 0 : 7;
+      let rows = 8;
+      let queenGap = 20;
+      state.board.forEach((row, r) =>
+        row.forEach((piece) => {
+          if (piece?.player !== player) return;
+          if (piece.kind === "king") rows = Math.abs(r - goal);
+          if (piece.kind === "queen") queenGap = Math.min(queenGap, Math.abs(r - goal));
+        })
+      );
+      return -rows * 10 - queenGap * 3;
+    };
+    for (const seed of [5, 6]) {
+      const random = seeded(seed);
+      const rusher = seed % 2 ? "white" : "black";
+      let state: GameState = engine.createInitialState();
+      while (state.status.phase === "playing" && state.ply < 240) {
+        let id: string;
+        if (state.currentPlayer === rusher) {
+          let best = -Infinity;
+          id = "";
+          for (const move of engine.legalMoves(state)) {
+            const value = rushScore(engine.apply(state, move.id), rusher) + random();
+            if (value > best) [best, id] = [value, move.id];
+          }
+        } else id = chooseBotMove(engine, state, "medium", { random, timeLimitMs: 120 })!;
+        state = engine.apply(state, id);
+      }
+      expect(state.status.phase === "won" && state.status.winner === rusher).toBe(false);
+    }
+  }, 120000);
 
   it("plays whole bot-vs-bot games with legal moves and plain-JSON state", () => {
     const random = seeded(11);

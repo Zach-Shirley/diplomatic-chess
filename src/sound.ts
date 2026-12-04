@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from "react";
 import { engine } from "./game";
 
-export type SoundName = "move" | "capture" | "check" | "promote" | "win" | "lose" | "draw";
+export type SoundName = "move" | "capture" | "check" | "promote" | "win" | "lose" | "draw" | "arrive" | "threat";
 
 const STORAGE_KEY = `${engine.variant.id}:muted`;
 let muted = readMuted();
@@ -108,6 +108,16 @@ export function playSound(name: SoundName) {
     // The move's tock, then two quick rising notes: unmistakably "watch your king".
     tock(ctx, now, 190, 0.22);
     [740, 988].forEach((f, i) => note(ctx, now + 0.07 + i * 0.075, f, 0.22, 0.06));
+  }
+  if (name === "arrive") {
+    // A diplomat steps onto the enemy back rank: the tock, then a soft two-bell "ding-dong".
+    tock(ctx, now, 190, 0.22);
+    [880, 659].forEach((f, i) => note(ctx, now + 0.08 + i * 0.16, f, 0.6, 0.07));
+  }
+  if (name === "threat") {
+    // A move that threatens to win next turn: the tock, then a low rising warning pair.
+    tock(ctx, now, 170, 0.24);
+    [330, 494].forEach((f, i) => note(ctx, now + 0.07 + i * 0.09, f, 0.28, 0.07));
   }
   if (name === "promote") [523, 784].forEach((f, i) => note(ctx, now + i * 0.09, f, 0.35, 0.07));
   if (name === "draw") [440, 440].forEach((f, i) => note(ctx, now + i * 0.2, f, 0.45, 0.06));

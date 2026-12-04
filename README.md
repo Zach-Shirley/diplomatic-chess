@@ -4,7 +4,18 @@ Chess where the king becomes a diplomat that can't capture or be captured. You w
 
 **Live:** https://diplomatic-chess.vercel.app
 
-**Status:** Playable v1.0 (2026-12-03): full rules, a bot at three strengths, pass-and-play and offline install.
+**Status:** v1.1 (2026-12-03): full rules, a bot at three strengths that understands the race and defends against it, pass-and-play, phone layout and offline install.
+
+![White's Diplomat one step from the goal, its queen waiting on f8: the warning tells Black to stop it](docs/screenshots/threat.jpg)
+
+## How to play (in 30 seconds)
+
+1. **Your king is now a Diplomat** (the piece with the handshake badge). It steps one square in any direction, only onto empty squares. Nothing can capture it, and it can't capture anything.
+2. **Walk it to the far side**, onto your opponent's back rank.
+3. **Get one of your queens right next to it**, on the square to its left or right. The moment both are true, you win.
+4. **Stop your opponent doing the same.** Capture their queens and pawns, or block the squares beside their Diplomat. When the board pulses red and the warning appears, they can win next move.
+
+There's no check or checkmate. If neither side has a queen or pawn left, the game is a draw.
 
 ## What it is
 
@@ -12,12 +23,15 @@ Chess where the king becomes a diplomat that can't capture or be captured. You w
 - **The win:** your Diplomat on your opponent's back rank (rank 8 for White, rank 1 for Black) with one of your own queens on the square directly to its left or right. It wins the moment both are true, in either order. Promoted queens count.
 - **No check, no mate, no pins, no castling.** Every other piece moves and captures as in normal chess.
 - **Draws:** when neither side has a queen or a pawn left (so neither can ever win), when the player to move has no legal move, by threefold repetition, or by the fifty-move rule. A side that can no longer win plays on to stop the other.
-- **Play modes:** vs bot (Easy, Medium, Hard) as either colour, or pass-and-play. The side panel shows each player's progress ("needs a queen beside it", "cannot win"), and the squares beside an arrived Diplomat are outlined.
+- **Play modes:** vs bot (Easy, Medium, Hard) as either colour, or pass-and-play. The side panel shows each player's progress ("2 ranks to go; needs a queen beside it", "can't win"), and the squares beside an arrived Diplomat are outlined.
+- **Juice:** when a move sets up a win for next turn, the square that would win pulses red, a warning appears ("White can win next move. Black, stop it!") and a warning chime plays. A Diplomat stepping onto the enemy back rank rings a two-note bell. The winning Diplomat and queen glow and bob once the game is won. Animations respect reduced-motion settings.
 - Installable, works offline, saves the game in progress.
 
-## How to play
+## Controls
 
-Pick **Play a Bot** or **Pass & Play**. Tap a piece to see its moves, tap a highlighted square to move. **How to play** on the home screen and in the game has the rules card.
+Pick **Play a Bot** or **Pass & Play**. Tap a piece to see its moves, tap a highlighted square to move. It's the same on a phone (tap) and a computer (click). **How to play** on the home screen and **Rules** in the game open the rules card.
+
+<p align="center"><img src="docs/screenshots/mobile-threat.jpg" alt="The game on a phone" width="300"></p>
 
 ## Rule decisions
 
@@ -46,25 +60,38 @@ Build for a sub-path (what the Foundry Arcade does): `npx vite build --base=/pla
 
 ## How it works
 
-Copied from the [Foundry chess starter](https://github.com/Zach-Shirley/chess-starter). All the variant's rules live in one file, `src/variant/diplomatic.ts`, written against the starter's Variant API: `royal: null` turns off check, `pieceMoves` limits the king to empty squares without castling, `canCapture` makes it untouchable (so it still blocks lines), `outcome` adds the win and the no-way-to-win draw before the standard stalemate, repetition and fifty-move rules, and `evaluate` teaches the bot the race (diplomat distance to the back rank, nearest queen to the goal squares, advanced pawns when the queen is gone, minus the same for the opponent). `src/variant/ui.tsx` adds the badge, goal-square outline and status panel.
+Copied from the [Foundry chess starter](https://github.com/Zach-Shirley/chess-starter). All the variant's rules live in one file, `src/variant/diplomatic.ts`, written against the starter's Variant API: `royal: null` turns off check, `pieceMoves` limits the king to empty squares without castling, `canCapture` makes it untouchable (so it still blocks lines), `outcome` adds the win and the no-way-to-win draw before the standard stalemate, repetition and fifty-move rules, and `evaluate` teaches the bot the race: diplomat distance to the back rank, nearest queen to the goal squares, advanced pawns when the queen is gone, and win-in-one threats for both sides, minus the same for the opponent. Threats come from `winningThreats`, a geometry-only check (no move generation) that the bot can afford at every leaf of its search. Queens are valued a little higher (1000) and pawns too (110), because they are the pieces that win. The same threat check drives the red warning and its sound in `src/variant/ui.tsx`. `src/variant/ui.tsx` adds the badge, goal-square outline and status panel.
 
 ## Verification
 
-- **Automated (`npm test`, 132 tests):**
-  - Diplomatic Chess (`tests/diplomatic.test.ts`, 28 tests): diplomat steps in all 8 directions, cannot capture friend or foe, is never captured (rook, bishop, knight, pawn, promoting pawn), blocks sliders of both colours, no pins, no castling, a boxed-in diplomat is a stalemate draw; wins on diplomat arrival and on queen arrival, left and right, for Black with a promoted queen; underpromotion, enemy queens, diagonal and in-front queens and the own back rank do not win; draws for diplomats only, no queens or pawns, the strict rule, threefold repetition and the fifty-move rule; `D` notation; the bot takes a one-move win, stops the opponent's one-move win, and plays legal bot-vs-bot games.
+- **Automated (`npm test`, 139 tests):**
+  - Diplomatic Chess (`tests/diplomatic.test.ts`, 35 tests):
+    - **Movement:** the Diplomat steps in all 8 directions and can't capture friend or foe. It is never captured (by a rook, bishop, knight, pawn or promoting pawn), and it blocks sliders of both colours. There are no pins and no castling, and a boxed-in Diplomat is a stalemate draw.
+    - **Wins:** on Diplomat arrival and on queen arrival, on the left and right, and for Black with a promoted queen. Underpromotion, enemy queens, diagonal and in-front queens, and the player's own back rank don't win.
+    - **Draws:** Diplomats only, no queens or pawns, the strict rule, threefold repetition and the fifty-move rule. The Diplomat is written as `D` in the notation.
+    - **Threat finder:** hand-made cases cover a sliding queen, a blocked path, captures (never onto a Diplomat), straight and capturing promotions, and the Diplomat stepping up. A cross-check against brute-force move generation runs over every position of six games.
+    - **Bot:** it takes a one-move win, stops the opponent's one-move win, never loses to a greedy back-rank rush at Medium, and plays legal bot-vs-bot games.
   - The starter's perft, rules and bot suites still pass (they test the standard engine the variant builds on).
-  - Bot strength check (run during development): Hard beat Easy in 4 of 4 seeded games, all by diplomacy, in 70 to 91 plies.
-- **Browser (live site):**
-  - `npm run e2e -- https://diplomatic-chess.vercel.app` played a full 64-ply game through the UI against the Hard bot to the game-over dialog with no console errors (the bot won).
-  - An AI browser tester (Claude Sonnet) checked the rules card and credit, that the Diplomat only targets empty squares, that pieces attacking an enemy Diplomat get no capture target, that there is no check and no castling, and won a Pass & Play game by marching the white Diplomat to e8 beside a queen on f8 ("White wins!"). It also played 24 moves against the Easy bot, including undo. No console errors. It found two small UI issues (the status line stayed stale after a win, and the goal outline showed on an enemy-occupied square), both fixed.
-- **Not tested:** real phones and tablets, sound, installing the app on iOS.
+  - Bot strength checks (development runs, not in the suite):
+    - Hard beat Easy in 4 of 4 seeded games.
+    - The v1.1 evaluation against v1.0, over 12 games at Medium and Hard: 5 wins, 2 losses, 5 draws.
+    - Against a greedy rusher that always pushes its Diplomat and queen at the goal, v1.1 won 8 of 8 games at Hard and Medium. v1.0 lost one of them.
+- **Browser:**
+  - `node scripts/readme-shots.mjs` plays an 11-move Pass & Play win through the UI twice. The first run clicks at 1280×800. The second taps on an emulated iPhone 13 with touch input. Both runs check the win-next-move warning and the threat square, the "White wins!" dialog and the victory glow on exactly the winning pair, with no console errors. The README screenshots come from that run.
+  - v1.0: `npm run e2e -- https://diplomatic-chess.vercel.app` played a full 64-ply game through the UI against the Hard bot to the game-over dialog, with no console errors (the bot won).
+  - v1.0: an AI browser tester (Claude Sonnet) checked the rules card, Diplomat movement, capture, check and castling rules. It won a Pass & Play game by diplomacy and played 24 moves against the Easy bot. Its findings are handled:
+    - The stale status line after a win and the goal outline on enemy pieces are fixed.
+    - A victory-glow bug on an enemy queen, found in the v1.1 run, is fixed.
+    - The piece art overlapping the square above (including over the board edge on rank 8) is deliberate in the starter's art ("like a real set").
+    - **Play a Bot** defaulting to Medium and **Continue** resuming a saved game are intended.
+- **Not tested:** real phones and tablets (only emulated), sound on real speakers, installing the app on iOS.
 
 ## Known limitations
 
 - The strict draw rule and optional castling from the rules analysis are not exposed in the UI.
 - The no-way-to-win draw checks material only (no queen and no pawn), not whether a queen could actually reach the Diplomat; positional deadlocks end through stalemate, repetition or the fifty-move rule.
 - No online multiplayer, clocks or PGN export.
-- The bot is a compact JavaScript search; it understands the race and blocks one-move wins, but it is not a deep planner. Easy rarely advances its Diplomat early.
+- The bot is a compact JavaScript search; it understands the race and blocks one-move wins, but it is not a deep planner. Easy is deliberately noisy and rarely advances its Diplomat early; Medium and Hard race and defend.
 
 ## Story
 

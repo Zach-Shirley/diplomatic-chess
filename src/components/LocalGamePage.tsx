@@ -115,7 +115,7 @@ export function LocalGamePage({ onExit, bot, resume }: LocalGamePageProps) {
     if (move && !hidden) {
       setPieceAnimation(moveAnimation(move, { id: next.ply, pieceId: move.pieceId, perspective, direction: "from" }));
     }
-    playSound(hidden ? "move" : soundForEntry(entry));
+    playSound(hidden ? "move" : (VARIANT_UI.sound?.(next, entry) ?? soundForEntry(entry)));
     setHistory((current) => [...current, next]);
     setSelectedPieceId(null);
     setPromotion(null);
