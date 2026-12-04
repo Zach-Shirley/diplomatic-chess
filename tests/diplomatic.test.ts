@@ -194,8 +194,10 @@ describe("bot", () => {
 
   it("blocks the opponent's winning square", () => {
     // White's diplomat is on b8 and Qa1-a8 would win. Black must block the a-file or cover a8.
+    // White wins by force a move later anyway, so a deeper search sees every move as lost: cap the
+    // depth at 2 to test that the bot spots the one-move threat.
     const state = engine.fromFen("1K5k/7r/8/8/8/8/6pp/Q7 b - - 0 1");
-    const id = chooseBotMove(engine, state, "hard", { random: seeded(5), timeLimitMs: 600 })!;
+    const id = chooseBotMove(engine, state, "hard", { random: seeded(5), timeLimitMs: 5000, maxDepth: 2 })!;
     const after = engine.apply(state, id);
     const wins = engine.legalMoves(after).filter((move) => engine.apply(after, move.id).status.phase === "won");
     expect(wins).toHaveLength(0);

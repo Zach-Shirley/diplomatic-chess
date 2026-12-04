@@ -54,13 +54,17 @@ Copied from the [Foundry chess starter](https://github.com/Zach-Shirley/chess-st
   - Diplomatic Chess (`tests/diplomatic.test.ts`, 28 tests): diplomat steps in all 8 directions, cannot capture friend or foe, is never captured (rook, bishop, knight, pawn, promoting pawn), blocks sliders of both colours, no pins, no castling, a boxed-in diplomat is a stalemate draw; wins on diplomat arrival and on queen arrival, left and right, for Black with a promoted queen; underpromotion, enemy queens, diagonal and in-front queens and the own back rank do not win; draws for diplomats only, no queens or pawns, the strict rule, threefold repetition and the fifty-move rule; `D` notation; the bot takes a one-move win, stops the opponent's one-move win, and plays legal bot-vs-bot games.
   - The starter's perft, rules and bot suites still pass (they test the standard engine the variant builds on).
   - Bot strength check (run during development): Hard beat Easy in 4 of 4 seeded games, all by diplomacy, in 70 to 91 plies.
+- **Browser (live site):**
+  - `npm run e2e -- https://diplomatic-chess.vercel.app` played a full 64-ply game through the UI against the Hard bot to the game-over dialog with no console errors (the bot won).
+  - An AI browser tester (Claude Sonnet) checked the rules card and credit, that the Diplomat only targets empty squares, that pieces attacking an enemy Diplomat get no capture target, that there is no check and no castling, and won a Pass & Play game by marching the white Diplomat to e8 beside a queen on f8 ("White wins!"). It also played 24 moves against the Easy bot, including undo. No console errors. It found two small UI issues (the status line stayed stale after a win, and the goal outline showed on an enemy-occupied square), both fixed.
+- **Not tested:** real phones and tablets, sound, installing the app on iOS.
 
 ## Known limitations
 
 - The strict draw rule and optional castling from the rules analysis are not exposed in the UI.
 - The no-way-to-win draw checks material only (no queen and no pawn), not whether a queen could actually reach the Diplomat; positional deadlocks end through stalemate, repetition or the fifty-move rule.
 - No online multiplayer, clocks or PGN export.
-- The bot is a compact JavaScript search; it understands the race and blocks one-move wins, but it is not a deep planner.
+- The bot is a compact JavaScript search; it understands the race and blocks one-move wins, but it is not a deep planner. Easy rarely advances its Diplomat early.
 
 ## Story
 

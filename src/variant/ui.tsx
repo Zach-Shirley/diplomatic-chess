@@ -12,6 +12,9 @@ export type VariantUi = {
 };
 
 function statusFor(state: GameState, player: Player): { text: string; tone: "dead" | "close" | "far" } {
+  const status = state.status;
+  if (status.phase === "won") return status.winner === player ? { text: "Won by diplomacy.", tone: "close" } : status.reason === "diplomacy" ? { text: "The other Diplomat arrived first.", tone: "dead" } : { text: "Game over.", tone: "dead" };
+  if (status.phase === "draw") return { text: "Game drawn.", tone: "dead" };
   if (!canStillWin(state.board, player)) return { text: "Cannot win: no queen or pawn left. Stop the other side.", tone: "dead" };
   const diplomat = findKind(state.board, player, "king");
   if (!diplomat) return { text: "", tone: "far" };
@@ -30,8 +33,10 @@ export const VARIANT_UI: VariantUi = {
       </span>
     ) : null,
 
-  squareClassName: (view, square) => {
+  squareClassName: (view, square, piece) => {
     for (const player of PLAYERS) {
+      // An enemy piece on a goal square does not count, so it gets no outline.
+      if (piece && piece.player !== player) continue;
       const diplomat = findKind(view.board, player, "king");
       if (!diplomat || diplomat.row !== farRow(player)) continue;
       if (besideSquares(diplomat).some((goal) => goal.row === square.row && goal.col === square.col)) return `diplomat-goal goal-${player}`;
