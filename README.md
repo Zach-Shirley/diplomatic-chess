@@ -4,6 +4,8 @@ Chess where the king becomes a diplomat that can't capture or be captured. You w
 
 **Live:** https://diplomatic-chess.vercel.app
 
+**Mirror:** https://zach-shirley.github.io/diplomatic-chess/ (GitHub Pages, built by `.github/workflows/pages.yml` on every push to `main`)
+
 **Status:** v1.1 (2026-12-03): full rules, a bot at three strengths that understands the race and defends against it, pass-and-play, phone layout and offline install.
 
 ![White's Diplomat one step from the goal, its queen waiting on f8: the warning tells Black to stop it](docs/screenshots/threat.jpg)
@@ -64,7 +66,7 @@ Copied from the [Foundry chess starter](https://github.com/Zach-Shirley/chess-st
 
 ## Verification
 
-- **Automated (`npm test`, 139 tests):**
+- **Automated (`npm test`, 145 tests):**
   - Diplomatic Chess (`tests/diplomatic.test.ts`, 35 tests):
     - **Movement:** the Diplomat steps in all 8 directions and can't capture friend or foe. It is never captured (by a rook, bishop, knight, pawn or promoting pawn), and it blocks sliders of both colours. There are no pins and no castling, and a boxed-in Diplomat is a stalemate draw.
     - **Wins:** on Diplomat arrival and on queen arrival, on the left and right, and for Black with a promoted queen. Underpromotion, enemy queens, diagonal and in-front queens, and the player's own back rank don't win.
@@ -85,6 +87,14 @@ Copied from the [Foundry chess starter](https://github.com/Zach-Shirley/chess-st
     - The piece art overlapping the square above (including over the board edge on rank 8) is deliberate in the starter's art ("like a real set").
     - **Play a Bot** defaulting to Medium and **Continue** resuming a saved game are intended.
 - **Not tested:** real phones and tablets (only emulated), sound on real speakers, installing the app on iOS.
+
+- **Polish pass 2 (2026-12-04): move list, undo, rules, sound and animation.**
+  - Earlier moves in the move list are buttons that go back to that position (against a bot, to the start of your turn).
+  - Undo and going back now feed a **Redo** button. Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes, and `?` opens the rules.
+  - The rules open automatically the first time a device starts a game.
+  - New sounds for a game starting and for undo. A ring bursts from the square of a capture, the newest move pops into the list, and moves within one turn are spaced apart.
+  - `src/ui/timeline.ts` holds the undo/redo/go-back logic as pure functions, with 6 tests in `tests/timeline.test.ts`.
+  - A headless browser check of the built app passed with no console errors. It covered the first-game rules overlay (shown once only), Ctrl+Z, Ctrl+Y, the Redo button, clicking an earlier move, `?`, and Undo/Redo against the bot.
 
 ## Known limitations
 
