@@ -66,7 +66,7 @@ Copied from the [Foundry chess starter](https://github.com/Zach-Shirley/chess-st
 
 ## Verification
 
-- **Automated (`npm test`, 145 tests):**
+- **Automated (`npm test`, 147 tests):**
   - Diplomatic Chess (`tests/diplomatic.test.ts`, 35 tests):
     - **Movement:** the Diplomat steps in all 8 directions and can't capture friend or foe. It is never captured (by a rook, bishop, knight, pawn or promoting pawn), and it blocks sliders of both colours. There are no pins and no castling, and a boxed-in Diplomat is a stalemate draw.
     - **Wins:** on Diplomat arrival and on queen arrival, on the left and right, and for Black with a promoted queen. Underpromotion, enemy queens, diagonal and in-front queens, and the player's own back rank don't win.
@@ -107,11 +107,19 @@ Copied from the [Foundry chess starter](https://github.com/Zach-Shirley/chess-st
     - the key handler ignores key events that don't come from an element;
     - Shift+/ also opens the rules.
 
+## Timed games (clock pass)
+
+- **Chess clocks.** Pick a clock on the home screen: Off, 3+2, 5+3 or 10+5 (minutes each, plus seconds added per turn). The choice is remembered on this device and used for new Pass & Play and bot games.
+- Each player bar shows its side's time. The clock of the side to move runs from the first move, and finishing a turn adds the increment. It pauses while the rules, a dialog or the promotion picker is open. Under 20 seconds it turns red, and under 10 it shows tenths.
+- Running out of time loses the game. Undo, Redo and going back to a move are locked after a timeout. Undo during a game does not refund time.
+- A reload or closing the tab mid-game keeps both clocks.
+- Verified by a headless check of the built app (picker, increment, reload, flag, Off) and `tests/clock.test.ts`.
+
 ## Known limitations
 
 - The strict draw rule and optional castling from the rules analysis are not exposed in the UI.
 - The no-way-to-win draw checks material only (no queen and no pawn), not whether a queen could actually reach the Diplomat; positional deadlocks end through stalemate, repetition or the fifty-move rule.
-- No online multiplayer, clocks or PGN export.
+- No online multiplayer or PGN export. A timeout always wins for the other side, even when they could not checkmate.
 - The bot is a compact JavaScript search; it understands the race and blocks one-move wins, but it is not a deep planner. Easy is deliberately noisy and rarely advances its Diplomat early; Medium and Hard race and defend.
 
 ## Story
