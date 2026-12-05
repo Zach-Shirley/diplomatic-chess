@@ -4,7 +4,8 @@
 //   - The king is a Diplomat: it moves one square in any direction, but only onto an empty square.
 //     It never captures and is never captured (en passant and promotion captures included). It blocks
 //     lines for both colours.
-//   - There is no check, checkmate or pin (royal: null), and no castling (spec A5).
+//   - There is no check, checkmate or pin (royal: null), and no castling (spec A5) unless the optional
+//     `castling` house rule is on (rights are then granted at setup; no check means no check tests).
 //   - Win: at the end of your move, your Diplomat stands on the opponent's back rank and one of your
 //     own queens stands directly left or right of it on that rank (spec 2.4, A3, A6, A7).
 //   - Draw: when neither side can ever win, meaning neither has a queen or a pawn (spec A1, A10). With
@@ -15,7 +16,42 @@ import { defineVariant, farRow, findKind, findPieces, opponentOf, playerName, ty
 export type DiplomaticOptions = {
   // Draw as soon as EITHER side can no longer win (the literal reading of the video's rule 8).
   strict?: boolean;
+  // Allow castling (the spec's optional rule). Default: whatever the home screen chose.
+  castling?: boolean;
 };
+
+// The house rules a game was started with. Kept in the game state so saved games keep their rules.
+export type HouseRules = { strict: boolean; castling: boolean };
+
+const STRICT_KEY = "diplomatic-chess:strict";
+const CASTLING_KEY = "diplomatic-chess:castling";
+
+function readFlag(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === "1";
+  } catch {
+    return false; // Workers and private mode have no storage.
+  }
+}
+function writeFlag(key: string, on: boolean) {
+  try {
+    localStorage.setItem(key, on ? "1" : "0");
+  } catch {
+    // Private mode: the choice lasts for this page load.
+  }
+}
+
+// The house rules picked on the home screen (kept per device), used for new games.
+export const preferredStrict = () => readFlag(STRICT_KEY);
+export const setPreferredStrict = (on: boolean) => writeFlag(STRICT_KEY, on);
+export const preferredCastling = () => readFlag(CASTLING_KEY);
+export const setPreferredCastling = (on: boolean) => writeFlag(CASTLING_KEY, on);
+
+// Older saved games have no `extra`: they were played with the standard rules.
+export function houseRulesOf(state: GameState<unknown>): HouseRules {
+  const extra = state.extra as Partial<HouseRules> | null;
+  return { strict: Boolean(extra?.strict), castling: Boolean(extra?.castling) };
+}
 
 // The squares beside a diplomat on the same rank.
 export function besideSquares(square: Square): Square[] {
@@ -131,9 +167,8 @@ function progress(state: GameState, player: Player): number {
 }
 
 export function createDiplomaticChess(options: DiplomaticOptions = {}) {
-  const strict = Boolean(options.strict);
-  return defineVariant({
-    id: strict ? "diplomatic-chess-strict" : "diplomatic-chess",
+  return defineVariant<HouseRules>({
+    id: options.strict ? "diplomatic-chess-strict" : "diplomatic-chess",
     name: "Diplomatic Chess",
     tagline: "Foundry Chess",
     summary: "The king is now a diplomat: it can't capture or be captured. Walk it to the enemy back rank with your queen beside it to win.",
@@ -145,12 +180,14 @@ export function createDiplomaticChess(options: DiplomaticOptions = {}) {
       { title: "Untouchable", text: "No piece can capture the Diplomat, not even by en passant or promotion. It still blocks: rooks, bishops and queens cannot pass through it, whichever side it belongs to." },
       { title: "How to win", text: "Get your Diplomat onto your opponent's back rank (rank 8 for White, rank 1 for Black) with one of your own queens on the square directly to its left or right. You win the moment both are true, in either order." },
       { title: "Queens", text: "Any queen counts, including promoted ones. An enemy queen beside your Diplomat does not count, and neither does a queen diagonally next to it or in front of it." },
-      { title: "No check", text: "There is no check, checkmate or pinning, and no castling. Every other piece moves and captures as in normal chess." },
+      { title: "No check", text: "There is no check, checkmate or pinning, and no castling (unless the castling house rule is on). Every other piece moves and captures as in normal chess." },
       {
         title: "Draws",
-        text: strict
-          ? "Strict rules: the game is drawn as soon as either player has no queen and no pawn left. Also drawn if the player to move has no legal move, by threefold repetition, or by the fifty-move rule."
-          : "A player with no queen and no pawn left can no longer win and must stop the other side instead. When neither player can win, the game is drawn. Also drawn if the player to move has no legal move, by threefold repetition, or by the fifty-move rule."
+        text: "A player with no queen and no pawn left can no longer win and must stop the other side instead. When neither player can win, the game is drawn. Also drawn if the player to move has no legal move, by threefold repetition, or by the fifty-move rule."
+      },
+      {
+        title: "House rules",
+        text: "Two optional rules, chosen on the home screen for new games. Strict draws: the game is drawn as soon as either player has no queen and no pawn left. Castling: kings and rooks that have not moved may castle as in normal chess, with no check tests because there is no check. A game keeps the house rules it started with."
       }
     ],
     credit: "Diplomatic Chess was developed by Samuel Carey & Derrick Fernandez. This app is an independent implementation of their rules.",
@@ -160,11 +197,20 @@ export function createDiplomaticChess(options: DiplomaticOptions = {}) {
     // Queens are the win piece and pawns are future queens.
     pieceValues: { king: 0, queen: 1000, pawn: 110 },
 
+    initExtra: () => ({ strict: Boolean(options.strict), castling: Boolean(options.castling) }),
+    setup: (state) => {
+      const strict = options.strict ?? preferredStrict();
+      const castling = options.castling ?? preferredCastling();
+      const rights = { kingSide: castling, queenSide: castling };
+      return { ...state, castling: { white: { ...rights }, black: { ...rights } }, extra: { strict, castling } };
+    },
+
     pieceMoves(state, piece, from, std, opts) {
       const moves = std.pieceMoves(state, piece, from, opts);
       if (piece.kind !== "king") return moves;
-      // Empty squares only, no castling.
-      return moves.filter((move) => move.captures.length === 0 && !move.castle);
+      // Empty squares only; castling only under the house rule.
+      const castling = houseRulesOf(state).castling;
+      return moves.filter((move) => move.captures.length === 0 && (castling || !move.castle));
     },
 
     canCapture(attacker, target) {
@@ -179,6 +225,7 @@ export function createDiplomaticChess(options: DiplomaticOptions = {}) {
       }
       const whiteAlive = canStillWin(state.board, "white");
       const blackAlive = canStillWin(state.board, "black");
+      const strict = houseRulesOf(state).strict;
       if (strict ? !whiteAlive || !blackAlive : !whiteAlive && !blackAlive) {
         return { winner: null, reason: "no-way-to-win", message: strict ? "Draw: a player can no longer win" : "Draw: neither player can ever win" };
       }

@@ -9,6 +9,7 @@ import { ColorPicker, type ColorChoice } from "../ui/ColorPicker";
 import { RulesDialog, SoundToggle } from "../ui/GameChrome";
 import { Modal } from "../ui/Modal";
 import { TimeControlPicker } from "../ui/clock";
+import { HouseRulePicker } from "../ui/HouseRulePicker";
 import { BotRecordLine } from "../ui/extras";
 
 type HomePageProps = {
@@ -78,6 +79,7 @@ export function HomePage({ onStartLocal, onStartBot, onContinue }: HomePageProps
         </div>
 
         <TimeControlPicker />
+        <HouseRulePicker />
 
         <button className="rules-link" type="button" onClick={() => setDialog("rules")}>
           <BookOpen aria-hidden="true" size={18} />
