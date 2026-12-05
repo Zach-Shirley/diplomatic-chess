@@ -66,7 +66,7 @@ Copied from the [Foundry chess starter](https://github.com/Zach-Shirley/chess-st
 
 ## Verification
 
-- **Automated (`npm test`, 147 tests):**
+- **Automated (`npm test`, 150 tests):**
   - Diplomatic Chess (`tests/diplomatic.test.ts`, 35 tests):
     - **Movement:** the Diplomat steps in all 8 directions and can't capture friend or foe. It is never captured (by a rook, bishop, knight, pawn or promoting pawn), and it blocks sliders of both colours. There are no pins and no castling, and a boxed-in Diplomat is a stalemate draw.
     - **Wins:** on Diplomat arrival and on queen arrival, on the left and right, and for Black with a promoted queen. Underpromotion, enemy queens, diagonal and in-front queens, and the player's own back rank don't win.
@@ -115,11 +115,19 @@ Copied from the [Foundry chess starter](https://github.com/Zach-Shirley/chess-st
 - A reload or closing the tab mid-game keeps both clocks.
 - Verified by a headless check of the built app (picker, increment, reload, flag, Off) and `tests/clock.test.ts`.
 
+## Hints, records and move export
+
+- **Hint** (lightbulb in the game panel, or the H key): the hard bot's pick for your position. The status box names the move, the piece is outlined and selected, and its target square pulses, so one click plays it. The hint disappears as soon as the position changes. When the best step is a button (such as a roll), the hint names the button and never reveals a random result.
+- **Record against the bots:** the Play a Bot dialog shows your wins, draws and losses against the chosen level, with a Reset. A finished bot game counts once, and the game-over dialog shows the updated record and how many hints you used.
+- **Copy moves** (clipboard button in the game panel, or in the game-over dialog): copies the game as PGN-style text with a header (players, date, time control, result) and numbered moves.
+- Verified by a headless check of the built app (hint, copy, record, game-over note), `tests/extras.test.ts` and a Haiku play-test.
+- Play-test results: two Haiku testers played all five games with hints, copying, records, clocks, undo and Pass & Play. Fixed after their run: a bot game resigned before any move now counts toward the record; pressing H again on the same position no longer counts another hint; the hint stays shut while a dialog is open; the side panel no longer says "won by diplomacy" after a resignation. A report of the clock running on the wrong side in Dice Chess did not reproduce (40 headless samples through rolls and bot turns).
+
 ## Known limitations
 
 - The strict draw rule and optional castling from the rules analysis are not exposed in the UI.
 - The no-way-to-win draw checks material only (no queen and no pawn), not whether a queen could actually reach the Diplomat; positional deadlocks end through stalemate, repetition or the fifty-move rule.
-- No online multiplayer or PGN export. A timeout always wins for the other side, even when they could not checkmate.
+- No online multiplayer. Copied moves use this game's own notation, so standard chess apps may not import them. A timeout always wins for the other side, even when they could not checkmate.
 - The bot is a compact JavaScript search; it understands the race and blocks one-move wins, but it is not a deep planner. Easy is deliberately noisy and rarely advances its Diplomat early; Medium and Hard race and defend.
 
 ## Story

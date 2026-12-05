@@ -20,7 +20,7 @@ const same = (a: Square, b: Square) => a.row === b.row && a.col === b.col;
 function statusFor(state: GameState, player: Player): { text: string; tone: "dead" | "close" | "far" } {
   const status = state.status;
   if (status.phase === "won") {
-    if (status.winner === player) return { text: "won by diplomacy.", tone: "close" };
+    if (status.winner === player) return { text: status.reason === "diplomacy" ? "won by diplomacy." : "won.", tone: "close" };
     return { text: status.reason === "diplomacy" ? "the other Diplomat got there first." : "game over.", tone: "dead" };
   }
   if (status.phase === "draw") return { text: "game drawn.", tone: "dead" };
