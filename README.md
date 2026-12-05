@@ -41,7 +41,7 @@ The video that presents the variant leaves some details open. This app follows t
 
 | Question | Choice |
 |---|---|
-| "If either player cannot get a queen... stalemate" vs. "they need to prevent their opponent" | Draw only when **both** players have no queen and no pawn; a one-sided dead player plays on to defend. A strict mode (a draw as soon as either side is dead) exists in code (`createDiplomaticChess({ strict: true })`) but is not in the UI yet. |
+| "If either player cannot get a queen... stalemate" vs. "they need to prevent their opponent" | Draw only when **both** players have no queen and no pawn; a one-sided dead player plays on to defend. Strict draws (a draw as soon as either side is dead) is a home-screen house rule. |
 | Immediate win or must it survive a reply? | Immediate. |
 | Which squares count as "beside"? | Same rank, one file left or right. Diagonal or in-front queens do not count; enemy queens do not count. |
 | Can the Diplomat step onto attacked squares? | Yes, any empty adjacent square (nothing can capture it). |
@@ -123,9 +123,12 @@ Copied from the [Foundry chess starter](https://github.com/Zach-Shirley/chess-st
 - Verified by a headless check of the built app (hint, copy, record, game-over note), `tests/extras.test.ts` and a Haiku play-test.
 - Play-test results: two Haiku testers played all five games with hints, copying, records, clocks, undo and Pass & Play. Fixed after their run: a bot game resigned before any move now counts toward the record; pressing H again on the same position no longer counts another hint; the hint stays shut while a dialog is open; the side panel no longer says "won by diplomacy" after a resignation. A report of the clock running on the wrong side in Dice Chess did not reproduce (40 headless samples through rolls and bot turns).
 
+## House rules
+
+Two optional rules sit on the home screen and apply to new games: **Strict draws** (drawn as soon as either side has no queen and no pawn) and **Castling** (normal castling, with no check tests since there is no check). The choice is stored on the device, copied into the game when it starts, and shown in the side panel, so a saved game keeps its rules.
+
 ## Known limitations
 
-- The strict draw rule and optional castling from the rules analysis are not exposed in the UI.
 - The no-way-to-win draw checks material only (no queen and no pawn), not whether a queen could actually reach the Diplomat; positional deadlocks end through stalemate, repetition or the fifty-move rule.
 - No online multiplayer. Copied moves use this game's own notation, so standard chess apps may not import them. A timeout always wins for the other side, even when they could not checkmate.
 - The bot is a compact JavaScript search; it understands the race and blocks one-move wins, but it is not a deep planner. Easy is deliberately noisy and rarely advances its Diplomat early; Medium and Hard race and defend.

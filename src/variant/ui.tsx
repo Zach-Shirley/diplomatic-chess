@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Handshake, TriangleAlert } from "lucide-react";
 import { farRow, findKind, opponentOf, PLAYERS, playerName, type GameState, type MoveLogEntry, type Piece, type Player, type PlayerView, type Square } from "../engine";
 import type { SoundName } from "../sound";
-import { besideSquares, canStillWin, hasWon, winningThreats } from "./diplomatic";
+import { besideSquares, canStillWin, hasWon, houseRulesOf, winningThreats } from "./diplomatic";
 
 export type VariantUi = {
   pieceBadge?: (view: PlayerView, piece: Piece, square: Square) => ReactNode;
@@ -70,6 +70,7 @@ export const VARIANT_UI: VariantUi = {
   },
 
   panel: (state) => {
+    const house = houseRulesOf(state);
     const toMove = state.currentPlayer;
     const threatened = state.status.phase === "playing" && winningThreats(state.board, opponentOf(toMove)).length > 0;
     return (
@@ -83,6 +84,11 @@ export const VARIANT_UI: VariantUi = {
             </p>
           );
         })}
+        {house.strict || house.castling ? (
+          <p className="diplomat-house-rules">
+            House rules: {[house.strict ? "strict draws" : "", house.castling ? "castling" : ""].filter(Boolean).join(", ")}
+          </p>
+        ) : null}
         {threatened ? (
           <p className="diplomat-warning" role="status">
             <TriangleAlert size="1.05em" strokeWidth={2.4} aria-hidden="true" />
