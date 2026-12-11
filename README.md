@@ -66,7 +66,7 @@ Copied from the [Foundry chess starter](https://github.com/Zach-Shirley/chess-st
 
 ## Verification
 
-- **Automated (`npm test`, 150 tests):**
+- **Automated (`npm test`, 156 tests):**
   - Diplomatic Chess (`tests/diplomatic.test.ts`, 35 tests):
     - **Movement:** the Diplomat steps in all 8 directions and can't capture friend or foe. It is never captured (by a rook, bishop, knight, pawn or promoting pawn), and it blocks sliders of both colours. There are no pins and no castling, and a boxed-in Diplomat is a stalemate draw.
     - **Wins:** on Diplomat arrival and on queen arrival, on the left and right, and for Black with a promoted queen. Underpromotion, enemy queens, diagonal and in-front queens, and the player's own back rank don't win.

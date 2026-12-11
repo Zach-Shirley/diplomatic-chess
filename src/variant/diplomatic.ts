@@ -187,7 +187,7 @@ export function createDiplomaticChess(options: DiplomaticOptions = {}) {
       },
       {
         title: "House rules",
-        text: "Two optional rules, chosen on the home screen for new games. Strict draws: the game is drawn as soon as either player has no queen and no pawn left. Castling: kings and rooks that have not moved may castle as in normal chess, with no check tests because there is no check. A game keeps the house rules it started with."
+        text: "Two optional rules, chosen on the home screen for new games. Strict draws: the game is drawn as soon as either player has no queen and no pawn left. Castling: a Diplomat and rook that have not moved may castle as in normal chess, with no check tests because there is no check. A game keeps the house rules it started with."
       }
     ],
     credit: "Diplomatic Chess was developed by Samuel Carey & Derrick Fernandez. This app is an independent implementation of their rules.",

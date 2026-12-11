@@ -56,8 +56,8 @@ describe("strict draw house rule", () => {
     const engine = createEngine(createDiplomaticChess({ strict: true }));
     const start = engine.fromFen(oneSided);
     expect(houseRulesOf(start).strict).toBe(true);
-    const state = engine.apply(start, engine.legalMoves(start)[0].id);
-    expect(state.status.phase).toBe("draw");
+    // Already drawn as loaded: White has neither a queen nor a pawn.
+    expect(start.status).toMatchObject({ phase: "draw", reason: "no-way-to-win" });
   });
 
   it("is read from the home-screen preference for new games", () => {
